@@ -1,14 +1,13 @@
 using ECommons.EzIpcManager;
 using ECommons.GameHelpers;
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 namespace Saucy.IPC;
 
 internal static class Vnavmesh
 {
     public const float NpcCloseRange = 3f;
-
-    public const float AetheryteCloseRange = 8.5f;
 
     // vnav often stops a few tenths outside the requested radius; without this slack callers re-path every tick.
     public const float ArrivalSlack = 0.5f;
@@ -30,6 +29,9 @@ internal static class Vnavmesh
 
     [EzIPC("Path.IsRunning")]
     private static Func<bool> PathIsRunningRpc = null!;
+
+    [EzIPC("Path.MoveTo")]
+    private static Action<List<Vector3>, bool> PathMoveToRpc = null!;
 
     [EzIPC("Path.Stop")]
     private static Action PathStopRpc = null!;
@@ -121,6 +123,9 @@ internal static class Vnavmesh
                started;
     }
 
+    public static bool TryMoveStraightTo(Vector3 destination) =>
+        IsInstalled && PathMoveToRpc.TryInvoke([destination], false);
+
     public static bool TryMoveTo(Vector3 destination, bool fly, float closeRange = 0f)
     {
         if (closeRange > 0f && IsWithinHorizontalRange(destination, closeRange + ArrivalSlack))
@@ -131,21 +136,6 @@ internal static class Vnavmesh
         return closeRange > 0f
             ? TryPathfindAndMoveCloseTo(destination, fly, closeRange)
             : TryPathfindAndMoveTo(destination, fly);
-    }
-
-    public static bool TickArrival(Vector3 destination, float closeRange)
-    {
-        if (!IsWithinHorizontalRange(destination, closeRange + ArrivalSlack))
-        {
-            return false;
-        }
-
-        if (IsPathRunning())
-        {
-            StopPath();
-        }
-
-        return true;
     }
 
     public static bool IsWithinHorizontalRange(Vector3 destination, float range)

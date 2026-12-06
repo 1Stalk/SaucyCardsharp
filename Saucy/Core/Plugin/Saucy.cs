@@ -4,9 +4,10 @@ using ECommons.Configuration;
 using ECommons.SimpleGui;
 using NAudio.Wave;
 using PunishLib;
-using Saucy.CuffACur;
+using Saucy.FinerMiner;
 using Saucy.Framework;
 using Saucy.IPC;
+using Saucy.KeyboundBrawler;
 using Saucy.OutOnALimb;
 using Saucy.TripleTriad.TournamentDraft;
 using System;
@@ -35,6 +36,7 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
     private readonly object _lockObj = new();
     private readonly PluginUI _pluginUi = new();
     private bool _autoOpenedForTriadFlow;
+    private bool _autoOpenedForKeyboundFlow;
     private Mp3FileReader? _currentReader;
     private WaveOutEvent? _currentWaveOut;
     private bool _ecommonsReady;
@@ -42,6 +44,7 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
     private TriadCollectionHost? _triadCollectionHost;
 
     public LimbManager LimbManager = null!;
+    public MinerManager MinerManager = null!;
 
     public async Task LoadAsync(CancellationToken cancellationToken)
     {
@@ -103,8 +106,15 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
         TriadRunSession.ResetRunModeForPluginLoad();
         C.SetModuleEnabled(ModuleNames.OutOnALimb, false);
         C.SetModuleEnabled(ModuleNames.CuffACur, false);
+        C.SetModuleEnabled(ModuleNames.FinerMiner, false);
         C.Save();
         PrepareTriadSessionForPluginLoad();
+#if DEBUG
+        if (!TriadRulesSelfCheck.Passes())
+        {
+            Svc.Log.Error("Triple Triad rules self-check failed");
+        }
+#endif
         P = this;
         ArcadeMachineSession.WireCompleteShutdown(
             GoldSaucerArcadeMachine.Cuff,
@@ -112,6 +122,9 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
         ArcadeMachineSession.WireCompleteShutdown(
             GoldSaucerArcadeMachine.Limb,
             () => P.DisableArcadeModule(ModuleNames.OutOnALimb));
+        ArcadeMachineSession.WireCompleteShutdown(
+            GoldSaucerArcadeMachine.Miner,
+            () => P.DisableArcadeModule(ModuleNames.FinerMiner));
 
         EzConfigGui.Init(_pluginUi);
         EzConfigGui.WindowSystem.AddWindow(new TournamentDraftOverlay());
@@ -143,7 +156,7 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
         uiReaderGamesResults = new();
         uiReaderGamesResults.OnCuffUpdated += CheckCuffResults;
         uiReaderGamesResults.OnLimbUpdated += CheckLimbResults;
-        uiReaderGamesResults.OnAirForceUpdated += CheckAirForceResults;
+        uiReaderGamesResults.OnMinerUpdated += CheckMinerResults;
 
         uiReaderScheduler = new(Svc.GameGui);
         uiReaderScheduler.AddObservedAddon(uiReaderGame);
@@ -153,6 +166,7 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
         uiReaderScheduler.AddObservedAddon(uiReaderGamesResults);
 
         LimbManager = new(C.LimbConfig);
+        MinerManager = new(C.MinerConfig);
         ModuleManager = new();
         C.EnabledModules.CollectionChanged += OnChange;
 
@@ -182,7 +196,6 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
             TriadMapNavigation.CancelActiveNavigation();
             _triadCollectionHost = null;
             lock (_lockObj) { DisposeAudio(); }
-            CuffACurAutomation.FuncHook?.Dispose();
             ModuleManager.Dispose();
         }
 
@@ -211,6 +224,18 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
         }
     }
 
+    internal static void StopEverything()
+    {
+        GoldSaucerGateRunner.Stop();
+        TriadRunSession.StopAllAutomation(announce: false);
+        C.SetModuleEnabled(ModuleNames.CuffACur, false);
+        C.SetModuleEnabled(ModuleNames.OutOnALimb, false);
+        C.SetModuleEnabled(ModuleNames.FinerMiner, false);
+        KeyboundBrawlerAutomation.KeyboundBrawlerAutoQueue = false;
+        C.Save();
+        Svc.Chat.Print(Loc.T("[Saucy] Stopped all navigation and automation."));
+    }
+
     private void OnCommand(string command, string arguments)
     {
         if (arguments.Length == 0)
@@ -222,8 +247,7 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
         var args = arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (args.Length >= 1 && args[0].Equals("stop", StringComparison.OrdinalIgnoreCase))
         {
-            GoldSaucerGateRunner.Stop();
-            TriadRunSession.StopAllAutomation();
+            StopEverything();
             return;
         }
 
@@ -325,6 +349,6 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
 
         uiReaderGamesResults.OnCuffUpdated = null;
         uiReaderGamesResults.OnLimbUpdated = null;
-        uiReaderGamesResults.OnAirForceUpdated = null;
+        uiReaderGamesResults.OnMinerUpdated = null;
     }
 }

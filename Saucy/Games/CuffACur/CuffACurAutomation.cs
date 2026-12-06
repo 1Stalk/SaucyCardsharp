@@ -1,8 +1,5 @@
-using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Types;
-using Dalamud.Hooking;
-using Dalamud.Interface.Components;
 using ECommons.ImGuiMethods;
 using ECommons.Throttlers;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -25,11 +22,11 @@ public class CuffACurModule : Module
 
 public unsafe class CuffACurAutomation
 {
-    public delegate nint UnknownFunction(nint a1, ushort a2, int a3, void* a4);
     private const GoldSaucerArcadeMachine Machine = GoldSaucerArcadeMachine.Cuff;
     private const string StartMenuThrottleKey = "Saucy.CuffACur.StartMenu";
-
-    public static Hook<UnknownFunction>? FuncHook;
+    private const uint PunchButtonNodeId = 23;
+    private const int HitZoneOffset = 0x2B8;
+    private const int BestHitZone = 3;
 
     public static bool IsEnabled => C.IsModuleEnabled(ModuleNames.CuffACur);
 
@@ -47,7 +44,7 @@ public unsafe class CuffACurAutomation
         }
     }
 
-    public static nint FuncDetour(nint a1, ushort a2, int a3, void* a4) => FuncHook!.Original(a1, a2, a3, a4);
+    private static int GetHitZone(AtkUnitBase* addon) => *(int*)((byte*)addon + HitZoneOffset);
 
     private static void RegisterTrackedMachines() =>
         ObjectHelper.SetTrackedObjects(
@@ -116,11 +113,10 @@ public unsafe class CuffACurAutomation
                 {
                     var ui = (AtkUnitBase*)addon.Address;
 
-                    if (ui->IsVisible && ui->UldManager.NodeListCount > 18)
+                    if (ui->IsVisible && GetHitZone(ui) == BestHitZone)
                     {
-                        var slidingNode = ui->UldManager.NodeList[18];
-                        var btn = ui->UldManager.NodeList[10];
-                        if (slidingNode->Width is >= 210 and <= 240)
+                        var btn = ui->GetNodeById(PunchButtonNodeId);
+                        if (btn != null)
                         {
                             var evt = stackalloc AtkEvent[]
                             {
@@ -130,8 +126,7 @@ public unsafe class CuffACurAutomation
                                 }
                             };
 
-                            FuncHook ??= Svc.Hook.HookFromAddress<UnknownFunction>(Svc.SigScanner.ScanText("48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC 30 0F B7 FA"), FuncDetour);
-                            FuncHook.Original(addon, 0x17, 0, evt);
+                            ui->ReceiveEvent(AtkEventType.ButtonPress, 0, evt);
                         }
                     }
                 }
@@ -226,7 +221,7 @@ public unsafe class CuffACurAutomation
     private static IGameObject? FindNearestCuffMachine() =>
         ObjectHelper.FindNearest(
             ArcadeMachineScopes.Cuff,
-            ObjectHelper.GetHorizontalEdgeDistance,
+            ObjectHelper.GetMachineDistance,
             static obj => obj.BaseId == ArcadeMachineBaseIds.Cuff[0] ? 1f : 4f);
 
     public static bool IsAnyCuffMachineInRange()
@@ -239,7 +234,7 @@ public unsafe class CuffACurAutomation
             }
 
             var maxDistance = obj.BaseId == ArcadeMachineBaseIds.Cuff[0] ? 1f : 4f;
-            if (ObjectHelper.GetHorizontalEdgeDistance(obj) <= maxDistance)
+            if (ObjectHelper.GetMachineDistance(obj) <= maxDistance)
             {
                 return true;
             }
@@ -262,38 +257,27 @@ public unsafe class CuffACurAutomation
         return ObjectHelper.HasInitiatedArcadeMenu(ArcadeMachineScopes.Cuff);
     }
 
-    public static void DrawSettings()
+    public static void SetEnabled(bool enabled)
     {
-        var enabled = IsEnabled;
-        if (ImGui.Checkbox(Loc.T("Enable"), ref enabled))
+        if (enabled && !IsAnyCuffMachineInRange())
         {
-            if (enabled && !IsAnyCuffMachineInRange())
-            {
-                DuoLog.Warning(Loc.T("No Cuff-a-Cur machine nearby. Move closer to a punching machine."));
-            }
-            else
-            {
-                if (enabled)
-                {
-                    GoldSaucerRunSettingsUi.CommitDraftMatchCount(GoldSaucerArcadeMachine.Cuff);
-                    GoldSaucerArcadeMachineHelper.DisableConflictingModules(GoldSaucerArcadeMachine.Cuff);
-                }
-
-                C.SetModuleEnabled(ModuleNames.CuffACur, enabled);
-                C.Save();
-            }
+            DuoLog.Warning(Loc.T("No Cuff-a-Cur machine nearby. Move closer to a punching machine."));
+            return;
         }
 
-        ImGui.SameLine();
-        ImGuiComponents.HelpMarker(
-            Loc.T("Use \"Fixed match count\" below to stop after a set number of games."));
+        if (enabled)
+        {
+            GoldSaucerArcadeMachineHelper.DisableConflictingModules(GoldSaucerArcadeMachine.Cuff);
+        }
 
-        ImGui.Dummy(new(0, 4));
+        C.SetModuleEnabled(ModuleNames.CuffACur, enabled);
+        C.Save();
+    }
 
+    public static void DrawSettings() =>
         GoldSaucerRunSettingsUi.Draw(
             GoldSaucerArcadeMachine.Cuff,
             Loc.T("Runs automatically when enabled. Start the minigame at the Gold Saucer punching machine."));
-    }
 
     public static void DrawDebug()
     {
@@ -339,11 +323,9 @@ public unsafe class CuffACurAutomation
 
         var ui = (AtkUnitBase*)addon.Address;
         ImGuiEx.Text($"PunchingMachine visible: {ui->IsVisible}, nodes: {ui->UldManager.NodeListCount}");
-        if (ui->IsVisible && ui->UldManager.NodeListCount > 18)
+        if (ui->IsVisible)
         {
-            var slidingNode = ui->UldManager.NodeList[18];
-            var inPunchWindow = slidingNode->Width is >= 210 and <= 240;
-            ImGuiEx.Text($"Sliding node width: {slidingNode->Width:F1} (punch window: {inPunchWindow})");
+            ImGuiEx.Text($"Hit zone: {GetHitZone(ui)} (best: {BestHitZone})");
         }
     }
 }

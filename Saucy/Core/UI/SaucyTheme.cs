@@ -1,5 +1,4 @@
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility.Raii;
 using System;
 using System.Collections.Generic;
@@ -15,21 +14,17 @@ public struct BannerInfo
 
 internal static class SaucyTheme
 {
-    private const float WindowRound = 4f;
-    private const float ChildRound = 3f;
-    private const float FrameRound = 2f;
-    private const float PopupRound = 3f;
-    private const float ScrollbarRound = 2f;
-    private const float GrabRound = 2f;
-    private const float TabRound = 3f;
+    private const float WindowRound = 8f;
+    private const float ChildRound = 8f;
+    private const float FrameRound = 5f;
+    private const float PopupRound = 6f;
+    private const float ScrollbarRound = 8f;
+    private const float GrabRound = 5f;
+    private const float TabRound = 5f;
     private const float BorderSize = 1f;
 
-    private const float CardPad = 8f;
-    private const float CardGapBetween = 6f;
-    private const float CardSepGapAbove = 3f;
-    private const float CardSepGapBelow = 4f;
-    private const float CardBorderRound = 3f;
-    private const float CardBorderWeight = 1f;
+    private const float CardPad = 10f;
+    private const float CardRound = 8f;
 
     private static readonly Vector4 BgDarkest = Rgb(0x1A, 0x0B, 0x2E);
     private static readonly Vector4 BgPanel = Rgb(0x2A, 0x11, 0x45);
@@ -56,26 +51,22 @@ internal static class SaucyTheme
 #pragma warning restore IDE0028
     private static int _themeDepth;
 
-    public static Vector4 CardBorder { get; } = Accent;
-    public static Vector4 CardSeparator { get; } = AccentSoft;
     public static Vector4 SectionTitle { get; } = AccentBright;
     public static Vector4 ColumnHeader { get; } = Accent;
     public static Vector4 BodyText { get; } = TextPrimary;
     public static Vector4 BodyTextAccent { get; } = AccentBright;
+    public static Vector4 MenuBg { get; } = Rgb(0x13, 0x07, 0x22);
+    public static Vector4 MenuSelected { get; } = BgInput;
+    public static Vector4 MenuHovered { get; } = BgPanel;
+    public static Vector4 Track { get; } = BgInputActive;
+    public static Vector4 RunningDot { get; } = Signal;
 
-    public static Vector4 TextMutedColor => ColorOr(TextDim, ImGuiCol.TextDisabled);
-    public static Vector4 TextWarningColor => Enabled ? AccentBright : ImGuiColors.DalamudYellow;
-    public static Vector4 TextErrorColor => Enabled ? Signal : ImGuiColors.DalamudRed;
+    public static Vector4 TextMutedColor => TextDim;
+    private static Vector4 TextWarningColor => AccentBright;
+    private static Vector4 TextErrorColor => Signal;
 
-    public static bool Enabled => C.SaucyThemeEnabled;
     private static Vector4 Rgb(byte r, byte g, byte b, float a = 1f) =>
         new(r / 255f, g / 255f, b / 255f, a);
-
-    public static Vector4 ColorOr(Vector4 themeColor, ImGuiCol fallback) =>
-        Enabled ? themeColor : ImGui.GetStyle().Colors[(int)fallback];
-
-    public static uint ColorU32Or(Vector4 themeColor, ImGuiCol fallback) =>
-        Enabled ? ImGui.GetColorU32(themeColor) : ImGui.GetColorU32(fallback);
 
     private static void PushColor(ImGuiCol c, Vector4 v) => _themeScope.Add(ImRaii.PushColor(c, v));
 
@@ -83,17 +74,13 @@ internal static class SaucyTheme
 
     public static ThemeScope PushScope()
     {
-        if (Enabled && _themeDepth == 0)
+        if (_themeDepth == 0)
         {
             PushInternal();
         }
 
-        if (Enabled)
-        {
-            _themeDepth++;
-        }
-
-        return new(Enabled);
+        _themeDepth++;
+        return new();
     }
 
     private static void PushInternal()
@@ -103,29 +90,29 @@ internal static class SaucyTheme
         PushColor(ImGuiCol.TextSelectedBg, Signal);
 
         PushColor(ImGuiCol.WindowBg, BgDarkest);
-        PushColor(ImGuiCol.ChildBg, BgPanel);
+        PushColor(ImGuiCol.ChildBg, None);
         PushColor(ImGuiCol.PopupBg, BgDarkest);
-        PushColor(ImGuiCol.Border, Accent);
+        PushColor(ImGuiCol.Border, AccentSoft);
         PushColor(ImGuiCol.BorderShadow, None);
 
         PushColor(ImGuiCol.FrameBg, BgInput);
         PushColor(ImGuiCol.FrameBgHovered, BgInputHover);
         PushColor(ImGuiCol.FrameBgActive, BgInputActive);
-        PushColor(ImGuiCol.CheckMark, Signal);
+        PushColor(ImGuiCol.CheckMark, AccentBright);
         PushColor(ImGuiCol.SliderGrab, Accent);
         PushColor(ImGuiCol.SliderGrabActive, AccentBright);
 
-        PushColor(ImGuiCol.TitleBg, BgPanel);
-        PushColor(ImGuiCol.TitleBgActive, Highlight);
-        PushColor(ImGuiCol.TitleBgCollapsed, BgPanel);
+        PushColor(ImGuiCol.TitleBg, MenuBg);
+        PushColor(ImGuiCol.TitleBgActive, MenuBg);
+        PushColor(ImGuiCol.TitleBgCollapsed, MenuBg);
         PushColor(ImGuiCol.MenuBarBg, BgPanel);
 
-        PushColor(ImGuiCol.ScrollbarBg, BgDarkest);
+        PushColor(ImGuiCol.ScrollbarBg, None);
         PushColor(ImGuiCol.ScrollbarGrab, Highlight);
         PushColor(ImGuiCol.ScrollbarGrabHovered, HighlightHover);
         PushColor(ImGuiCol.ScrollbarGrabActive, HighlightActive);
 
-        PushColor(ImGuiCol.Button, BgPanel);
+        PushColor(ImGuiCol.Button, BgInput);
         PushColor(ImGuiCol.ButtonHovered, Highlight);
         PushColor(ImGuiCol.ButtonActive, HighlightHover);
 
@@ -152,6 +139,7 @@ internal static class SaucyTheme
         PushVar(ImGuiStyleVar.FrameRounding, FrameRound);
         PushVar(ImGuiStyleVar.PopupRounding, PopupRound);
         PushVar(ImGuiStyleVar.ScrollbarRounding, ScrollbarRound);
+        PushVar(ImGuiStyleVar.ScrollbarSize, 10f * ImGuiHelpers.GlobalScale);
         PushVar(ImGuiStyleVar.GrabRounding, GrabRound);
         PushVar(ImGuiStyleVar.TabRounding, TabRound);
         PushVar(ImGuiStyleVar.WindowBorderSize, BorderSize);
@@ -178,68 +166,63 @@ internal static class SaucyTheme
         ImGui.TextWrapped(text);
     }
 
-    public static void DrawPanelHeader(string title, string? subtitle = null)
+    public static void TextWarningWrapped(string text)
     {
-        ImGui.TextColored(ColorOr(SectionTitle, ImGuiCol.Text), title);
-        if (!string.IsNullOrEmpty(subtitle))
-        {
-            ImGui.SameLine();
-            ImGui.TextDisabled(" \u2014 " + subtitle);
-        }
+        using var color = ImRaii.PushColor(ImGuiCol.Text, TextWarningColor);
+        ImGui.TextWrapped(text);
+    }
 
-        ImGui.Separator();
-        ImGui.Dummy(new(0, 2));
+    /// <summary>Greyed description text that wraps at the edge of the card or window.</summary>
+    public static void TextDisabledWrapped(string text)
+    {
+        using var color = ImRaii.PushColor(ImGuiCol.Text, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
+        ImGui.TextWrapped(text);
     }
 
     public static void DrawCard(string name, string? subtitle, Action body)
     {
+        var scale = ImGuiHelpers.GlobalScale;
         var drawList = ImGui.GetWindowDrawList();
-        var avail = ImGui.GetContentRegionAvail().X;
-        var startScreen = ImGui.GetCursorScreenPos();
-
-        ImGui.Dummy(new(0, CardPad));
-        using var indent = ImRaii.PushIndent(CardPad);
-
-        ImGui.TextColored(ColorOr(SectionTitle, ImGuiCol.Text), name);
-        if (!string.IsNullOrEmpty(subtitle))
+        var start = ImGui.GetCursorScreenPos();
+        var width = ImGui.GetContentRegionAvail().X;
+        drawList.ChannelsSplit(2);
+        drawList.ChannelsSetCurrent(1);
+        try
         {
-            ImGui.SameLine();
-            ImGui.TextDisabled(" \u2014 " + subtitle);
+            // Only a table keeps full-width controls inside the card's right edge.
+            var padding = ImRaii.PushStyle(ImGuiStyleVar.CellPadding, new Vector2(CardPad * scale));
+            using var table = ImRaii.Table($"###SaucyCard{name}", 1, ImGuiTableFlags.PadOuterX | ImGuiTableFlags.NoSavedSettings);
+            padding.Dispose();
+            if (table)
+            {
+                ImGui.TableNextColumn();
+                ImGui.TextColored(SectionTitle, name);
+                if (!string.IsNullOrEmpty(subtitle))
+                {
+                    ImGui.SameLine();
+                    ImGui.TextDisabled(subtitle);
+                }
+
+                ImGui.Spacing();
+                body();
+            }
+        }
+        finally
+        {
+            var end = new Vector2(start.X + width, ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y);
+            drawList.ChannelsSetCurrent(0);
+            drawList.AddRectFilled(start, end, ImGui.GetColorU32(BgPanel), CardRound * scale);
+            drawList.AddRect(start, end, ImGui.GetColorU32(AccentSoft), CardRound * scale);
+            drawList.ChannelsMerge();
         }
 
-        var sepY = ImGui.GetCursorScreenPos().Y + CardSepGapAbove;
-        drawList.AddLine(
-            new(startScreen.X + CardPad, sepY),
-            new(startScreen.X + avail - CardPad, sepY),
-            ColorU32Or(CardSeparator, ImGuiCol.Separator), CardBorderWeight);
-        ImGui.Dummy(new(0, CardSepGapBelow));
-
-        body();
-
-        ImGui.Dummy(new(0, CardPad));
-
-        var endY = ImGui.GetCursorScreenPos().Y;
-        drawList.AddRect(
-            new(startScreen.X, startScreen.Y),
-            new(startScreen.X + avail, endY),
-            ColorU32Or(CardBorder, ImGuiCol.Border), CardBorderRound);
-
-        ImGui.Dummy(new(0, CardGapBetween));
+        ImGui.Dummy(new(0, 4f * scale));
     }
 
     public readonly struct ThemeScope : IDisposable
     {
-        private readonly bool _active;
-
-        internal ThemeScope(bool active) => _active = active;
-
         public void Dispose()
         {
-            if (!_active)
-            {
-                return;
-            }
-
             _themeDepth--;
             if (_themeDepth == 0)
             {

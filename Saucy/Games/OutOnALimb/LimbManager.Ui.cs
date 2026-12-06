@@ -12,34 +12,21 @@ namespace Saucy.OutOnALimb;
 
 public unsafe partial class LimbManager
 {
+    public void SetEnabled(bool enabled)
+    {
+        if (enabled && !IsAnyLimbMachineInRange())
+        {
+            DuoLog.Warning(Loc.T("No Out on a Limb machine nearby. Move closer to the machine."));
+            return;
+        }
+
+        ToggleModule(enabled);
+        C.Save();
+    }
+
     public void DrawSettings()
     {
         var save = false;
-
-        var enabled = C.IsModuleEnabled(ModuleNames.OutOnALimb);
-        if (ImGui.Checkbox(Loc.T("Enable"), ref enabled))
-        {
-            if (enabled && !IsAnyLimbMachineInRange())
-            {
-                DuoLog.Warning(Loc.T("No Out on a Limb machine nearby. Move closer to the machine."));
-            }
-            else
-            {
-                if (enabled)
-                {
-                    GoldSaucerRunSettingsUi.CommitDraftMatchCount(Machine);
-                }
-
-                ToggleModule(enabled);
-                save |= true;
-            }
-        }
-
-        ImGui.SameLine();
-        ImGuiComponents.HelpMarker(
-            Loc.T("Walk up to the Out on a Limb machine, set how many games to play, and Saucy runs them."));
-
-        ImGui.Dummy(new(0, 4));
 
         GoldSaucerRunSettingsUi.Draw(
             GoldSaucerArcadeMachine.Limb,
@@ -48,8 +35,8 @@ public unsafe partial class LimbManager
         SaucyTheme.DrawCard(Loc.T("Options"), null, () =>
         {
             ImGui.Checkbox(Loc.T("Stop at next double-down"), ref Exit);
-            ImGui.TextDisabled(Loc.T("Cashes out at the next double-down and disables automation after the reward."));
-            ImGui.TextDisabled(Loc.T("Duty Finder ready also cashes out but leaves automation enabled."));
+            SaucyTheme.TextDisabledWrapped(Loc.T("Cashes out at the next double-down and disables automation after the reward."));
+            SaucyTheme.TextDisabledWrapped(Loc.T("Duty Finder ready also cashes out but leaves automation enabled."));
         });
 
         SaucyTheme.DrawCard(Loc.T("Tuning"), null, () =>
@@ -68,8 +55,8 @@ public unsafe partial class LimbManager
 
             ImGui.SameLine();
             ImGuiComponents.HelpMarker(
-                Loc.T("Spacing between probed cursor positions when searching for the sweet spot. " +
-                      "Smaller = more precise but slower; the default works for most setups."));
+                Loc.T("Spacing of the first swings when searching for the sweet spot. " +
+                      "After a close hit, Saucy narrows in on its own. The default works for most setups."));
 
             ImGui.SetNextItemWidth(120f);
             save |= ImGui.DragInt(Loc.T("Min seconds for another round"), ref Cfg.MinSecondsForAnotherRound, 0.5f);
@@ -123,16 +110,10 @@ public unsafe partial class LimbManager
         {
             if (TryGetAddonByName<AtkUnitBase>("MiniGameAimg", out var addon) && IsAddonReady(addon))
             {
-                var reference = addon->GetNodeById(NodeIDs[Cfg.LimbDifficulty]);
-                var cursor = addon->GetNodeById(39);
-                var iCursor = 400 - cursor->Height;
-                if (iCursor > reference->Y && iCursor < reference->Y + Heights[Cfg.LimbDifficulty])
+                if (IsInTargetZone(addon))
                 {
                     ImGuiEx.Text("Cursor in target zone");
                 }
-
-                ImGuiEx.Text($"Reference: {reference->Y}");
-                ImGuiEx.Text($"Cursor: {cursor->Height}");
             }
         }
         {

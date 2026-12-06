@@ -56,15 +56,7 @@ public unsafe partial class LimbManager(LimbConfig cfg)
     private const uint GoldSaucerTerritoryId = 144;
     private static readonly int[] StartingPoints = [20, 50, 80];
 
-    private static readonly Dictionary<LimbDifficulty, int> Heights = new()
-    {
-        [LimbDifficulty.Titan] = 20, [LimbDifficulty.Morbol] = 40, [LimbDifficulty.Cactuar] = 340
-    };
-
-    private static readonly Dictionary<LimbDifficulty, uint> NodeIDs = new()
-    {
-        [LimbDifficulty.Titan] = 41, [LimbDifficulty.Morbol] = 44, [LimbDifficulty.Cactuar] = 47
-    };
+    private const int HitZoneOffset = 0x2B8;
     private readonly List<HitResult> Results = [];
     public LimbConfig Cfg = cfg;
 
@@ -136,7 +128,7 @@ public unsafe partial class LimbManager(LimbConfig cfg)
     private static IGameObject? FindNearestLimbMachine() =>
         ObjectHelper.FindNearest(
             ArcadeMachineScopes.Limb,
-            ObjectHelper.GetHorizontalEdgeDistance,
+            ObjectHelper.GetMachineDistance,
             static obj => obj.BaseId == ArcadeMachineBaseIds.Limb[0] ? 2.5f : 4f);
 
     public static bool IsAnyLimbMachineInRange()
@@ -149,7 +141,7 @@ public unsafe partial class LimbManager(LimbConfig cfg)
             }
 
             var maxDistance = obj.BaseId == ArcadeMachineBaseIds.Limb[0] ? 2.5f : 4f;
-            if (ObjectHelper.GetHorizontalEdgeDistance(obj) <= maxDistance)
+            if (ObjectHelper.GetMachineDistance(obj) <= maxDistance)
             {
                 return true;
             }

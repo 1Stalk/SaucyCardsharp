@@ -102,6 +102,27 @@ public static unsafe class ObjectHelper
         return MatchesObject(scope, obj, baseIds, CustomMatchers.GetValueOrDefault(scope));
     }
 
+    public static uint GetActiveEventId(EventHandlerContent content)
+    {
+        var framework = EventFramework.Instance();
+        if (framework == null)
+        {
+            return 0;
+        }
+
+        foreach (var (_, handler) in framework->EventHandlerModule.EventHandlerMap)
+        {
+            if (handler.Value != null &&
+                handler.Value->Info.EventId.ContentId == content &&
+                handler.Value->EventGameObject != null)
+            {
+                return handler.Value->Info.EventId.Id;
+            }
+        }
+
+        return 0;
+    }
+
     public static bool HasInitiatedArcadeMenu(string scope) =>
         IsTargeting(scope) &&
         SelectStringHelper.TryGetArcadeMenu(out var menu) &&
@@ -201,6 +222,9 @@ public static unsafe class ObjectHelper
     }
 
     public static bool HasNamePlateIcon(IGameObject obj) => ((GameObject*)obj.Address)->NamePlateIconId != 0;
+
+    public static float GetMachineDistance(IGameObject obj) =>
+        IsInInteractRange(obj) ? 0f : GetHorizontalEdgeDistance(obj);
 
     public static bool IsInInteractRange(IGameObject obj)
     {

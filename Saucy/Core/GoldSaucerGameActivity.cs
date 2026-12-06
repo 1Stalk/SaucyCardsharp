@@ -1,5 +1,4 @@
 using Dalamud.Game.ClientState.Conditions;
-using Saucy.AirForce;
 using Saucy.Cactpot;
 using Saucy.Framework;
 using Saucy.KeyboundBrawler;
@@ -13,6 +12,7 @@ internal static class GoldSaucerGameActivity
     {
         if (IsCuffSessionActive() ||
             IsLimbSessionActive() ||
+            IsMinerSessionActive() ||
             IsTriadSessionActive() ||
             IsMiniCactpotSessionActive() ||
             IsJumboCactpotSessionActive() ||
@@ -38,6 +38,9 @@ internal static class GoldSaucerGameActivity
     private static bool IsLimbSessionActive() =>
         IsArcadeMachineSessionActive(GoldSaucerArcadeMachine.Limb);
 
+    private static bool IsMinerSessionActive() =>
+        IsArcadeMachineSessionActive(GoldSaucerArcadeMachine.Miner);
+
     private static bool IsTriadSessionActive() =>
         TriadRunSession.ModuleEnabled &&
         (TriadUiState.IsAutomationFlowActive() ||
@@ -53,12 +56,12 @@ internal static class GoldSaucerGameActivity
 
     private static bool IsAirForceSessionActive() =>
         C.IsModuleEnabled(ModuleNames.AirForceOne) &&
-        (Svc.Condition[ConditionFlag.BoundByDuty95] || AirForceAutomation.ShouldTrackReward);
+        Svc.Condition[ConditionFlag.BoundByDuty95];
 
     internal static bool IsBrawlerSessionActive() =>
         C.IsModuleEnabled(ModuleNames.KeyboundBrawler) &&
         (KeyboundBrawlerAutomation.IsInActiveMinigame ||
-         C.KeyboundBrawlerAutoQueue && KeyboundBrawlerAutomation.IsAutoQueueFlowActive);
+         KeyboundBrawlerAutomation.KeyboundBrawlerAutoQueue && KeyboundBrawlerAutomation.IsAutoQueueFlowActive);
 
     private static bool IsGateAutoMovementActive()
     {

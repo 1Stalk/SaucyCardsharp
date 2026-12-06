@@ -1,6 +1,7 @@
 using Dalamud.Configuration;
 using ECommons.Configuration;
 using Newtonsoft.Json;
+using Saucy.FinerMiner;
 using Saucy.JumboCactpot;
 using Saucy.OutOnALimb;
 using System;
@@ -59,11 +60,15 @@ public class Configuration : IPluginConfiguration
 
     public LimbConfig LimbConfig { get; set; } = new();
 
+    public MinerConfig MinerConfig { get; set; } = new();
+
     public GoldSaucerArcadeRunSettings CuffArcadeRun { get; set; } = new();
 
     public GoldSaucerArcadeRunSettings LimbArcadeRun { get; set; } = new();
 
-    public bool SaucyThemeEnabled { get; set; } = true;
+    public GoldSaucerArcadeRunSettings MinerArcadeRun { get; set; } = new();
+
+    public bool MenuCollapsed { get; set; }
 
     // null = follow the Dalamud UI language.
     public Localization.UiLanguage? UiLanguage { get; set; }
@@ -91,8 +96,8 @@ public class Configuration : IPluginConfiguration
 
     public GoldSaucerGateSettings GoldSaucerGates { get; set; } = new();
 
-    public bool KeyboundBrawlerAutoQueue { get; set; }
     public int KeyboundBrawlerRequeueDelaySeconds { get; set; }
+    public bool KeyboundBrawlerOpenAutomatically { get; set; }
     public bool KeyboundBrawlerStopAtMgcCap { get; set; }
     public bool KeyboundBrawlerPlayXTimes { get; set; }
     public int KeyboundBrawlerMatchCount { get; set; } = 1;
@@ -148,7 +153,9 @@ public class Configuration : IPluginConfiguration
         }
         else
         {
-            EnabledModules.Remove(moduleName);
+            while (EnabledModules.Remove(moduleName))
+            {
+            }
         }
     }
 

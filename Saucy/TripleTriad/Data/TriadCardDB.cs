@@ -57,9 +57,6 @@ public class TriadCardDB
         return cards.Find(x => (x != null) && x.Id == cardId);
     }
 
-    public TriadCard? FindBySortOrder(int sortOrder) =>
-        cards.Find(x => x != null && x.SortOrder == sortOrder);
-
     public TriadCard? FindByTexture(string texPath)
     {
         if (string.IsNullOrWhiteSpace(texPath))
@@ -155,26 +152,6 @@ public class TriadCardDB
 
         var idStr = texPath.Substring(startIndex, 3);
         return int.TryParse(idStr, out cardId);
-    }
-
-    public int TryGetCardIdFromIconId(int iconId)
-    {
-        if (iconId <= 0)
-        {
-            return -1;
-        }
-
-        const int iconBase = 88000;
-        if (iconId >= iconBase)
-        {
-            var cardId = iconId - iconBase;
-            if (FindById(cardId) != null)
-            {
-                return cardId;
-            }
-        }
-
-        return -1;
     }
 
     public void ProcessSameSideLists()

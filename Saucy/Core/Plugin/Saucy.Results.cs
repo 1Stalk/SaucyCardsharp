@@ -1,4 +1,3 @@
-using Saucy.AirForce;
 using Saucy.Framework;
 using System;
 namespace Saucy;
@@ -22,23 +21,21 @@ public sealed partial class Saucy
         }
     }
 
-    private void CheckAirForceResults(UIStateAirForceResults results)
+    private void CheckMinerResults(UIStateMinerResults results)
     {
-        if (!C.IsModuleEnabled(ModuleNames.AirForceOne) || !AirForceAutomation.ShouldTrackReward)
+        if (GoldSaucerArcadeMachineHelper.IsEnabled(GoldSaucerArcadeMachine.Miner))
         {
-            return;
+            StatsSessionClock.MarkMinerActive();
+            C.UpdateStats(stats =>
+            {
+                stats.MinerMGP += StatsBonusHelper.ApplyMgpBonus(results.numMGP);
+                stats.MinerGamesPlayed++;
+            });
+
+            uiReaderGamesResults.SetIsResultsUI(false);
+            C.Save();
+            TryDismissGoldSaucerReward();
         }
-
-        StatsSessionClock.MarkAirForceActive();
-        C.UpdateStats(stats =>
-        {
-            stats.AirForceMGP += StatsBonusHelper.ApplyMgpBonus(results.numMGP);
-            stats.AirForceGamesPlayed++;
-        });
-
-        AirForceAutomation.ConsumeRewardTracking();
-        uiReaderGamesResults.SetIsResultsUI(false);
-        C.Save();
     }
 
     private void CheckCuffResults(UIStateCuffResults obj)
@@ -93,6 +90,12 @@ public sealed partial class Saucy
             C.SetModuleEnabled(ModuleNames.OutOnALimb, false);
             GoldSaucerArcadeRunSession.ClearStopForDutyFinder(GoldSaucerArcadeMachine.Limb);
             GoldSaucerArcadeFakeBreak.Clear(GoldSaucerArcadeMachine.Limb);
+        }
+        else if (moduleName == ModuleNames.FinerMiner)
+        {
+            C.SetModuleEnabled(ModuleNames.FinerMiner, false);
+            GoldSaucerArcadeRunSession.ClearStopForDutyFinder(GoldSaucerArcadeMachine.Miner);
+            GoldSaucerArcadeFakeBreak.Clear(GoldSaucerArcadeMachine.Miner);
         }
 
         C.Save();

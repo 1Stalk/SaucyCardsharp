@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using FFXIVClientStructs.FFXIV.Client.UI;
+using FFXIVClientStructs.FFXIV.Component.GUI;
 using Saucy.TripleTriad.Data;
 using Saucy.TripleTriad.GameLogic;
 using Saucy.TripleTriad.TournamentDraft;
@@ -217,7 +218,7 @@ public class SaucyCardIdentificationTests
     }
 
     [Fact]
-    public unsafe void TriadCardList_AddonGSInfoCardList_OffsetsAndStats_ResolveCorrectly()
+    public unsafe void TriadCardList_AddonGSInfoCardList_OffsetsAndAtkValues_ResolveCorrectly()
     {
         var cardDb = TriadCardDB.Get();
         SeedWeaponCards(cardDb);
@@ -240,45 +241,33 @@ public class SaucyCardIdentificationTests
         Assert.Equal(0x2A5, gsOffsetMap["NumSideR"]); // Native Left
         Assert.Equal(0x2A6, gsOffsetMap["NumSideL"]); // Native Right
 
-        // Simulate AddonGSInfoCardList memory
-        var size = Math.Max(Marshal.SizeOf<AddonGSInfoCardList>(), 0x300);
+        // Simulate AddonGSInfoCardList memory with AtkValues for selected cell 2 -> index (17 * 2) + 14 = 48
+        var size = Math.Max(Marshal.SizeOf<AddonGSInfoCardList>(), 0x540);
         var ptr = Marshal.AllocHGlobal(size);
+        const int atkValuesCount = 60;
+        var atkValuesPtr = Marshal.AllocHGlobal(Marshal.SizeOf<AtkValue>() * atkValuesCount);
         try
         {
             new Span<byte>((void*)ptr, size).Clear();
-            var pByte = (byte*)ptr;
-            pByte[0x2A0] = 3; // CardRarity (Epic)
-            pByte[0x2A1] = 0; // CardType (None)
-            pByte[0x2A3] = 7; // U
-            pByte[0x2A4] = 9; // D
-            pByte[0x2A5] = 8; // Native Left (NumSideR)
-            pByte[0x2A6] = 1; // Native Right (NumSideL)
+            new Span<byte>((void*)atkValuesPtr, Marshal.SizeOf<AtkValue>() * atkValuesCount).Clear();
 
-            var selectionReaderType = typeof(UIReaderTriadCardList).Assembly.GetType("Saucy.TripleTriad.UI.TriadCardListSelectionReader");
-            Assert.NotNull(selectionReaderType);
+            var addon = (AddonGSInfoCardList*)ptr;
+            addon->AtkUnitBase.AtkValuesCount = atkValuesCount;
+            addon->AtkUnitBase.AtkValues = (AtkValue*)atkValuesPtr;
+            *(int*)((byte*)ptr + 0x534) = 2; // Selected cell index = 2
+            addon->AtkUnitBase.AtkValues[(17 * 2) + 14].Int = 312; // Emerald Weapon
 
-            var method = selectionReaderType.GetMethod(
-                "TryReadCardIdFromStats",
+            var readMethod = typeof(UIReaderTriadCardList).GetMethod(
+                "ReadSelectedCardId",
                 BindingFlags.NonPublic | BindingFlags.Static);
-            Assert.NotNull(method);
+            Assert.NotNull(readMethod);
 
-            var resolvedId = (int)method.Invoke(null, [Pointer.Box((void*)ptr, typeof(AddonGSInfoCardList*))])!;
-            Assert.Equal(312, resolvedId); // Must resolve Emerald Weapon, not Ultima!
-
-            // Test AddonStatsMatchCard in UIReaderTriadCardList
-            var matchesMethod = typeof(UIReaderTriadCardList).GetMethod(
-                "AddonStatsMatchCard",
-                BindingFlags.NonPublic | BindingFlags.Static);
-            Assert.NotNull(matchesMethod);
-
-            var matchesEmerald = (bool)matchesMethod.Invoke(null, [Pointer.Box((void*)ptr, typeof(AddonGSInfoCardList*)), 312])!;
-            Assert.True(matchesEmerald, "AddonStatsMatchCard must return true for Emerald Weapon (312)");
-
-            var matchesUltima = (bool)matchesMethod.Invoke(null, [Pointer.Box((void*)ptr, typeof(AddonGSInfoCardList*)), 51])!;
-            Assert.False(matchesUltima, "AddonStatsMatchCard must return false for Ultima Weapon (51)");
+            var resolvedId = (int)readMethod.Invoke(null, [Pointer.Box((void*)ptr, typeof(AddonGSInfoCardList*))])!;
+            Assert.Equal(312, resolvedId);
         }
         finally
         {
+            Marshal.FreeHGlobal(atkValuesPtr);
             Marshal.FreeHGlobal(ptr);
         }
     }

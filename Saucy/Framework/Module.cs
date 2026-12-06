@@ -1,5 +1,4 @@
 using ECommons;
-using ECommons.Automation.NeoTaskManager;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -37,14 +36,6 @@ public abstract partial class Module : IModule
         SliceIsRight = 8
     }
 
-    protected TaskManager TaskManager;
-    protected TaskManagerConfiguration TaskManagerConfiguration;
-
-    public Module()
-    {
-        TaskManagerConfiguration = CreateTaskManagerConfiguration();
-        TaskManager = new(TaskManagerConfiguration);
-    }
     public bool InSaucer => GateDirector.InSaucer;
 
     public abstract string InternalName { get; }
@@ -54,11 +45,6 @@ public abstract partial class Module : IModule
     public virtual void Disable() { }
 
     protected bool IsInGate(GateType gate) => GateDirector.IsInGate(gate);
-
-    protected virtual TaskManagerConfiguration CreateTaskManagerConfiguration() => new()
-    {
-        ShowDebug = false, TimeLimitMS = 5000, AbortOnTimeout = true
-    };
 }
 
 public abstract partial class Module
@@ -116,6 +102,7 @@ public class ModuleManager : IDisposable
             () => new OtherGames.AnyWayTheWindBlows(),
             () => new OutOnALimb.OutOnALimbModule(),
             () => new CuffACur.CuffACurModule(),
+            () => new FinerMiner.FinerMinerModule(),
             () => new AirForce.AirForceOne(),
             () => new KeyboundBrawler.KeyboundBrawlerModule(),
         ];

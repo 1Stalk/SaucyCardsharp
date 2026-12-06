@@ -18,6 +18,7 @@ internal static unsafe class AutoRetainerPause
     private const uint SummoningBellBaseId = 196630;
     private const float BellInteractRange = 6f;
     private const int HandlingTimeoutSeconds = 120;
+    private const int RetryAfterTimeoutMinutes = 10;
 
     private static readonly string[] RetainerAddonsToClose =
     [
@@ -36,6 +37,7 @@ internal static unsafe class AutoRetainerPause
     private static bool autoRetainerBusySeen;
     private static bool closingUi;
     private static DateTime handlingStartedUtc;
+    private static DateTime retryAfterUtc;
 
     public static bool IsHandling { get; private set; }
 
@@ -72,6 +74,7 @@ internal static unsafe class AutoRetainerPause
     }
 
     private static bool IsRetainerPauseArmed() =>
+        DateTime.UtcNow >= retryAfterUtc &&
         HasBellInRange() &&
         AutoRetainerIpc.AreAnyRetainersReady() &&
         !AutoRetainerIpc.IsBusyNow();
@@ -93,6 +96,7 @@ internal static unsafe class AutoRetainerPause
         var elapsed = DateTime.UtcNow - handlingStartedUtc;
         if (elapsed.TotalSeconds > HandlingTimeoutSeconds)
         {
+            retryAfterUtc = DateTime.UtcNow.AddMinutes(RetryAfterTimeoutMinutes);
             Svc.Chat.Print(Loc.T("[Saucy] AutoRetainer pause timed out; resuming automation."));
             Reset(forceStopAutoRetainer: true);
             return;
@@ -247,8 +251,12 @@ internal static unsafe class AutoRetainerPause
         if (forceStopAutoRetainer)
         {
             Svc.Targets.Target = null;
-            while (TryCloseRetainerUiStep())
+            foreach (var name in RetainerAddonsToClose)
             {
+                if (TryGetAddonByName<AtkUnitBase>(name, out var addon) && addon->IsVisible)
+                {
+                    TryDismissAddon(addon, name);
+                }
             }
 
             DisableAutoRetainer();
@@ -263,10 +271,12 @@ internal static unsafe class AutoRetainerPause
 
     private static bool IsArcadeAutomationActive() =>
         CuffACurAutomation.IsEnabled ||
-        GoldSaucerArcadeMachineHelper.IsEnabled(GoldSaucerArcadeMachine.Limb);
+        GoldSaucerArcadeMachineHelper.IsEnabled(GoldSaucerArcadeMachine.Limb) ||
+        GoldSaucerArcadeMachineHelper.IsEnabled(GoldSaucerArcadeMachine.Miner);
 
     private static bool IsBlockingActiveGameplay() =>
-        CuffACurAutomation.IsInActiveMinigame || P.LimbManager.IsInActiveMinigame;
+        CuffACurAutomation.IsInActiveMinigame || P.LimbManager.IsInActiveMinigame ||
+        P.MinerManager.IsInActiveMinigame;
 
     private static IGameObject? FindNearbySummoningBell()
     {

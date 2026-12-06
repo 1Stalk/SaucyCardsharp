@@ -36,7 +36,7 @@ internal static class GamesZh
         ["Cactuar"] = "仙人刺",
         ["Step"] = "步长",
         ["Default"] = "默认",
-        ["Spacing between probed cursor positions when searching for the sweet spot. Smaller = more precise but slower; the default works for most setups."] = "搜索最佳落点时探测光标位置的间距。数值越小越精确但更慢；默认值适用于大多数情况。",
+        ["Spacing of the first swings when searching for the sweet spot. After a close hit, Saucy narrows in on its own. The default works for most setups."] = "搜索最佳落点时最初几次挥击的间距。接近命中后，Saucy 会自动缩小范围。默认值适用于大多数情况。",
         ["Min seconds for another round"] = "再来一轮所需的最少秒数",
         ["Always double down while the minigame timer is above this. Cash out when there is not enough time left for another round."] = "小游戏剩余时间高于此值时总是双倍下注；剩余时间不足再来一轮时兑现奖励。",
 
@@ -68,12 +68,10 @@ internal static class GamesZh
 
         // GATE runner
         ["travel to and play supported GATEs"] = "前往并参加支持的机遇任务",
-        ["Cycles through enabled GATEs: Air Force One, Slice is Right, and Any Way the Wind Blows. Requires vnavmesh. Slice also needs Boss Mod and automatic movement. Wind needs automatic movement."] = "轮流参加已启用的机遇任务：空军装甲驾驶员、快刀斩魔、喷风中的幸存者。需要 vnavmesh。快刀斩魔还需要 Boss Mod 并开启自动移动。喷风中的幸存者需要开启自动移动。",
+        ["Cycles through enabled GATEs: Air Force One, Slice is Right, and Any Way the Wind Blows. Requires MappingTheRealm. Slice also needs Boss Mod and automatic movement. Wind needs automatic movement."] = "轮流参加已启用的机遇任务：空军装甲驾驶员、快刀斩魔、喷风中的幸存者。需要 MappingTheRealm。快刀斩魔还需要 Boss Mod 并开启自动移动。喷风中的幸存者需要开启自动移动。",
         ["Cuff-a-Cur between GATEs"] = "机遇任务间隙游玩重击伽美什",
         ["Out on a Limb between GATEs"] = "机遇任务间隙游玩孤树无援",
         ["Wait between GATEs"] = "机遇任务间隙原地等待",
-        ["Start runner"] = "开始运行",
-        ["Stop runner"] = "停止运行",
         ["Stopped"] = "已停止",
         ["Between GATEs"] = "机遇任务间隙",
         ["Finishing the current round"] = "正在打完当前这一局",
@@ -111,6 +109,8 @@ internal static class GamesZh
         // Keybound Brawler
         ["word action minigame"] = "文字战斗小游戏",
         ["Enable auto-queue"] = "启用自动排队",
+        ["Open window when a match starts"] = "比赛开始时打开窗口",
+        ["Typing \"{0}\" takes {1:0.0} to {2:0.0} seconds."] = "输入“{0}”需要 {1:0.0} 到 {2:0.0} 秒。",
         ["Delay before next queue (seconds)"] = "下一次排队前等待时间（秒）",
         ["Minimum typing time per character (ms)"] = "每字符最短输入时间（毫秒）",
         ["Maximum typing time per character (ms)"] = "每字符最长输入时间（毫秒）",
@@ -129,7 +129,5 @@ internal static class GamesZh
         ["Ticket 2 (150 MGP)"] = "第 2 张（150 MGP）",
         ["Ticket 3 (200 MGP)"] = "第 3 张（200 MGP）",
         ["Leave a ticket blank to randomize that purchase."] = "留空则该张彩票随机选号。",
-        ["Jumbo Cactpot input"] = "仙人彩输入",
-        ["Open the Jumbo ticket purchase window to inspect addon nodes."] = "打开仙人彩购票窗口以检查 addon 节点。"
     };
 }

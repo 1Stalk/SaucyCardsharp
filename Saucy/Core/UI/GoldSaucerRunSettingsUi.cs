@@ -9,7 +9,7 @@ internal static class GoldSaucerRunSettingsUi
 {
     internal const float CompactCountInputWidth = 56f;
 
-    private static readonly int[] DraftMatchCounts = [1, 1];
+    private static readonly int[] DraftMatchCounts = [1, 1, 1];
 
     public static void CommitDraftMatchCount(GoldSaucerArcadeMachine machine)
     {
@@ -22,6 +22,12 @@ internal static class GoldSaucerRunSettingsUi
     }
 
     public static void Draw(GoldSaucerArcadeMachine machine, string moduleBlurb)
+    {
+        SaucyTheme.DrawCard(Loc.T("Run mode"), null, () => DrawRunMode(machine, moduleBlurb));
+        SaucyTheme.DrawCard("AutoRetainer", Loc.T("Placed bell must be in range"), DrawAutoRetainerIntegration);
+    }
+
+    private static void DrawRunMode(GoldSaucerArcadeMachine machine, string moduleBlurb)
     {
         ImGui.TextWrapped(moduleBlurb);
         ImGui.Dummy(new(0, 4));
@@ -43,10 +49,10 @@ internal static class GoldSaucerRunSettingsUi
         {
             if (!settings.MgpStop.Enabled)
             {
-                ImGui.TextDisabled(Loc.T("No stop condition — runs until automation is disabled."));
+                SaucyTheme.TextDisabledWrapped(Loc.T("No stop condition — runs until automation is disabled."));
             }
 
-            ImGui.TextDisabled(Loc.T("Stops queuing new games while Duty Finder is ready."));
+            SaucyTheme.TextDisabledWrapped(Loc.T("Stops queuing new games while Duty Finder is ready."));
         }
         else
         {
@@ -65,16 +71,13 @@ internal static class GoldSaucerRunSettingsUi
             var remaining = GoldSaucerArcadeMachineHelper.IsEnabled(machine)
                 ? GoldSaucerArcadeRunSession.GetRemaining(machine)
                 : Math.Max(1, settings.MatchCount);
-            ImGui.TextDisabled(Loc.T("Matches left this session: {0}", remaining));
+            SaucyTheme.TextDisabledWrapped(Loc.T("Matches left this session: {0}", remaining));
         }
 
         DrawMgpStop(settings.MgpStop, $"GoldSaucer{(int)machine}");
 
         ImGui.Dummy(new(0, 4));
         DrawFakeBreakSettings(machine, settings);
-
-        ImGui.Dummy(new(0, 4));
-        SaucyTheme.DrawCard("AutoRetainer", Loc.T("Placed bell must be in range"), DrawAutoRetainerIntegration);
     }
 
     public static void DrawMgpStop(MgpStopSettings settings, string id)
@@ -112,7 +115,7 @@ internal static class GoldSaucerRunSettingsUi
 
         ImGui.SameLine();
         ImGuiComponents.HelpMarker(Loc.T(
-            "Cuff-a-Cur and Out on a Limb only. When a placed summoning bell is in range " +
+            "When a placed summoning bell is in range " +
             "and AutoRetainer reports retainers ready, Saucy finishes the current game, opens the bell, " +
             "waits for AutoRetainer to finish, then resumes."));
 
@@ -125,15 +128,15 @@ internal static class GoldSaucerRunSettingsUi
 
         if (AutoRetainerPause.IsHandling)
         {
-            ImGui.TextDisabled(Loc.T("Waiting for AutoRetainer…"));
+            SaucyTheme.TextDisabledWrapped(Loc.T("Waiting for AutoRetainer…"));
         }
         else if (AutoRetainerPause.IsBlocking)
         {
-            ImGui.TextDisabled(Loc.T("Retainers ready — finishing current game…"));
+            SaucyTheme.TextDisabledWrapped(Loc.T("Retainers ready — finishing current game…"));
         }
         else if (!AutoRetainerPause.HasBellInRange())
         {
-            ImGui.TextDisabled(Loc.T("No placed summoning bell in range."));
+            SaucyTheme.TextDisabledWrapped(Loc.T("No placed summoning bell in range."));
         }
 
         ImGui.Dummy(new(0, 4));
@@ -194,7 +197,7 @@ internal static class GoldSaucerRunSettingsUi
 
         if (GoldSaucerArcadeFakeBreak.TryGetStatusLine(machine, out var status))
         {
-            ImGui.TextDisabled(status);
+            SaucyTheme.TextDisabledWrapped(status);
         }
 
         ImGui.SetNextItemWidth(120f);

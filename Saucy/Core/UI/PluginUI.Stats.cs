@@ -16,6 +16,7 @@ public partial class PluginUI
         DrawStatsCard(Loc.T("Triple Triad"), TriadHeadline(life), () => DrawTriadRows(life, sess));
         DrawStatsCard(Loc.T("Cuff-a-Cur"), CuffHeadline(life), () => DrawCuffRows(life, sess));
         DrawStatsCard(Loc.T("Out on a Limb"), LimbHeadline(life), () => DrawLimbRows(life, sess));
+        DrawStatsCard(Loc.T(ModuleDisplayNames.FinerMiner), MinerHeadline(life), () => DrawMinerRows(life, sess));
         DrawStatsCard(Loc.T("Air Force One"), AirForceHeadline(life), () => DrawAirForceRows(life, sess));
         DrawStatsCard(Loc.T(ModuleDisplayNames.KeyboundBrawler), BrawlerHeadline(life), () => DrawBrawlerRows(life, sess));
     }
@@ -67,6 +68,9 @@ public partial class PluginUI
     private static string LimbHeadline(Stats s) =>
         s.LimbGamesPlayed == 0 ? Loc.T("no games played") : Loc.T("{0} games", s.LimbGamesPlayed.ToString("N0"));
 
+    private static string MinerHeadline(Stats s) =>
+        s.MinerGamesPlayed == 0 ? Loc.T("no games played") : Loc.T("{0} games", s.MinerGamesPlayed.ToString("N0"));
+
     private static string AirForceHeadline(Stats s) =>
         s.AirForceGamesPlayed == 0 ? Loc.T("no games played") : Loc.T("{0} games", s.AirForceGamesPlayed.ToString("N0"));
 
@@ -75,6 +79,11 @@ public partial class PluginUI
 
     private static void DrawTriadRows(Stats life, Stats sess)
     {
+        if (life.GamesPlayedWithSaucy > 0)
+        {
+            SaucyWidgets.ProgressBar(life.GamesWonWithSaucy / (float)life.GamesPlayedWithSaucy);
+        }
+
         using var table = ImRaii.Table("##stats_triad", 4, ImGuiTableFlags.NoBordersInBody | ImGuiTableFlags.SizingStretchProp);
         if (!table)
         {
@@ -129,6 +138,20 @@ public partial class PluginUI
             perHour: SessionCountPerHour(sess.LimbGamesPlayed, StatsSessionClock.GetLimbElapsedHours()));
         StatsRow(Loc.T("MGP won"), $"{life.LimbMGP:N0}", $"{sess.LimbMGP:N0}", true,
             perHour: SessionMgpPerHour(sess.LimbMGP, StatsSessionClock.GetLimbElapsedHours()));
+    }
+
+    private static void DrawMinerRows(Stats life, Stats sess)
+    {
+        using var table = ImRaii.Table("##stats_miner", 4, ImGuiTableFlags.NoBordersInBody | ImGuiTableFlags.SizingStretchProp);
+        if (!table)
+        {
+            return;
+        }
+        StatsHeader();
+        StatsRow(Loc.T("Games"), life.MinerGamesPlayed, sess.MinerGamesPlayed,
+            perHour: SessionCountPerHour(sess.MinerGamesPlayed, StatsSessionClock.GetMinerElapsedHours()));
+        StatsRow(Loc.T("MGP won"), $"{life.MinerMGP:N0}", $"{sess.MinerMGP:N0}", true,
+            perHour: SessionMgpPerHour(sess.MinerMGP, StatsSessionClock.GetMinerElapsedHours()));
     }
 
     private static void DrawAirForceRows(Stats life, Stats sess)
@@ -190,11 +213,11 @@ public partial class PluginUI
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
         ImGui.TableNextColumn();
-        RightAlignCellText(Loc.T("Lifetime"), SaucyTheme.ColorOr(SaucyTheme.ColumnHeader, ImGuiCol.Text));
+        RightAlignCellText(Loc.T("Lifetime"), SaucyTheme.ColumnHeader);
         ImGui.TableNextColumn();
-        RightAlignCellText(Loc.T("Session"), SaucyTheme.ColorOr(SaucyTheme.ColumnHeader, ImGuiCol.Text));
+        RightAlignCellText(Loc.T("Session"), SaucyTheme.ColumnHeader);
         ImGui.TableNextColumn();
-        RightAlignCellText(Loc.T("Per Hour"), SaucyTheme.ColorOr(SaucyTheme.ColumnHeader, ImGuiCol.Text));
+        RightAlignCellText(Loc.T("Per Hour"), SaucyTheme.ColumnHeader);
         if (ImGui.IsItemHovered())
         {
             ImGui.SetTooltip(Loc.T("Session rate since the first counted game of this minigame."));
@@ -212,8 +235,8 @@ public partial class PluginUI
         ImGui.TextDisabled(label);
 
         var col = accent
-            ? SaucyTheme.ColorOr(SaucyTheme.BodyTextAccent, ImGuiCol.Text)
-            : SaucyTheme.ColorOr(SaucyTheme.BodyText, ImGuiCol.Text);
+            ? SaucyTheme.BodyTextAccent
+            : SaucyTheme.BodyText;
 
         ImGui.TableNextColumn();
         RightAlignCellText(life, col);
